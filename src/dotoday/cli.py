@@ -1,8 +1,12 @@
 import argparse
 from pathlib import Path
 
+import yaml
+
 from dotoday.bootstrap import bootstrap_workspace
 from dotoday.inbox import triage_inbox
+from dotoday.planner import build_today_plan
+from dotoday.storage import load_task, write_yaml
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -18,6 +22,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     triage_parser = subparsers.add_parser("triage")
     triage_parser.add_argument("--root", type=Path, required=True)
+
+    today_parser = subparsers.add_parser("today")
+    today_parser.add_argument("--root", type=Path, required=True)
+    today_parser.add_argument("--date", required=True)
+    today_parser.add_argument("--minutes", type=int, default=480)
     return parser
 
 
@@ -41,6 +50,15 @@ def main() -> int:
     if args.command == "triage":
         result = triage_inbox(args.root)
         print(f"Created {len(result.created_tasks)} task(s)")
+        return 0
+
+    if args.command == "today":
+        task_paths = sorted((args.root / "projects").glob("*/*/*.yaml"))
+        tasks = [load_task(path) for path in task_paths if path.parent.name == "tasks"]
+        plan = build_today_plan(tasks, date_str=args.date, available_minutes=args.minutes)
+        plan_path = args.root / "today" / f"{args.date}.yaml"
+        write_yaml(plan_path, plan)
+        print(yaml.safe_dump(plan, allow_unicode=True, sort_keys=False))
         return 0
 
     parser.error(f"unsupported command: {args.command}")
