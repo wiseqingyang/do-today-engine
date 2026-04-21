@@ -60,6 +60,70 @@ class CliEndToEndTests(unittest.TestCase):
             )
             self.assertIn("task-draft-pricing-memo", today.stdout)
 
+    def test_ask_today_natural_language_flow(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "workspace"
+            env = dict(os.environ)
+            env["PYTHONPATH"] = "src"
+
+            subprocess.run(
+                ["python3", "-m", "dotoday.cli", "init", "--root", str(root)],
+                cwd=Path(__file__).resolve().parents[1],
+                capture_output=True,
+                text=True,
+                env=env,
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "python3",
+                    "-m",
+                    "dotoday.cli",
+                    "capture",
+                    "--root",
+                    str(root),
+                    "--line",
+                    "Draft pricing memo | project=work-ai-agent | deadline=2026-04-25 | priority=high | estimate=90",
+                ],
+                cwd=Path(__file__).resolve().parents[1],
+                capture_output=True,
+                text=True,
+                env=env,
+                check=True,
+            )
+            subprocess.run(
+                ["python3", "-m", "dotoday.cli", "triage", "--root", str(root)],
+                cwd=Path(__file__).resolve().parents[1],
+                capture_output=True,
+                text=True,
+                env=env,
+                check=True,
+            )
+
+            ask = subprocess.run(
+                [
+                    "python3",
+                    "-m",
+                    "dotoday.cli",
+                    "ask",
+                    "--root",
+                    str(root),
+                    "--date",
+                    "2026-04-21",
+                    "--minutes",
+                    "180",
+                    "--query",
+                    "今天做什么",
+                ],
+                cwd=Path(__file__).resolve().parents[1],
+                capture_output=True,
+                text=True,
+                env=env,
+                check=True,
+            )
+            self.assertIn("intent: today_plan", ask.stdout)
+            self.assertIn("task-draft-pricing-memo", ask.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

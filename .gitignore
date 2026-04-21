@@ -2,3 +2,6 @@ __pycache__/
 .DS_Store
 *.pyc
 .venv/
+dotoday-data/
+do-today-data/
+dotoday-demo-data/
