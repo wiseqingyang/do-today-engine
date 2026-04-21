@@ -52,6 +52,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    args.root = getattr(args, "root", None)
+
+    if getattr(args, "root", None) and not args.root.exists() and args.command != "init":
+        parser.error(f"workspace does not exist: {args.root}")
 
     if args.command == "init":
         bootstrap_workspace(args.root)
