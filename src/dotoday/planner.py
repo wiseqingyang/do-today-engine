@@ -46,3 +46,10 @@ def build_today_plan(tasks: list[TaskRecord], date_str: str, available_minutes: 
         "blocks": blocks,
         "buffer": {"planned_minutes": max(available_minutes - planned_minutes, 0)},
     }
+
+
+def plan_is_stale(plan: dict, latest_revisions: dict[str, int]) -> bool:
+    for task_id, plan_revision in plan.get("source_revisions", {}).items():
+        if latest_revisions.get(task_id) != plan_revision:
+            return True
+    return False

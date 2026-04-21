@@ -5,6 +5,7 @@ import yaml
 
 from dotoday.bootstrap import bootstrap_workspace
 from dotoday.inbox import triage_inbox
+from dotoday.lifecycle import complete_task, pause_task, resume_task
 from dotoday.planner import build_today_plan
 from dotoday.storage import load_task, write_yaml
 
@@ -27,6 +28,24 @@ def build_parser() -> argparse.ArgumentParser:
     today_parser.add_argument("--root", type=Path, required=True)
     today_parser.add_argument("--date", required=True)
     today_parser.add_argument("--minutes", type=int, default=480)
+
+    pause_parser = subparsers.add_parser("pause")
+    pause_parser.add_argument("--task-path", type=Path, required=True)
+    pause_parser.add_argument("--revision", type=int, required=True)
+    pause_parser.add_argument("--checkpoint", required=True)
+    pause_parser.add_argument("--next-action", required=True)
+    pause_parser.add_argument("--agent", required=True)
+
+    resume_parser = subparsers.add_parser("resume")
+    resume_parser.add_argument("--task-path", type=Path, required=True)
+    resume_parser.add_argument("--revision", type=int, required=True)
+    resume_parser.add_argument("--agent", required=True)
+    resume_parser.add_argument("--lease-expires-at", required=True)
+
+    done_parser = subparsers.add_parser("done")
+    done_parser.add_argument("--task-path", type=Path, required=True)
+    done_parser.add_argument("--revision", type=int, required=True)
+    done_parser.add_argument("--agent", required=True)
     return parser
 
 
@@ -59,6 +78,21 @@ def main() -> int:
         plan_path = args.root / "today" / f"{args.date}.yaml"
         write_yaml(plan_path, plan)
         print(yaml.safe_dump(plan, allow_unicode=True, sort_keys=False))
+        return 0
+
+    if args.command == "pause":
+        task = pause_task(args.task_path, args.revision, args.checkpoint, args.next_action, args.agent)
+        print(f"Paused {task.id} at revision {task.revision}")
+        return 0
+
+    if args.command == "resume":
+        task = resume_task(args.task_path, args.revision, args.agent, args.lease_expires_at)
+        print(f"Resumed {task.id} at revision {task.revision}")
+        return 0
+
+    if args.command == "done":
+        task = complete_task(args.task_path, args.revision, args.agent)
+        print(f"Completed {task.id} at revision {task.revision}")
         return 0
 
     parser.error(f"unsupported command: {args.command}")
